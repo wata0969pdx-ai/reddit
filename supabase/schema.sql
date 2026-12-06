@@ -28,7 +28,7 @@ ALTER TABLE comments ENABLE ROW LEVEL SECURITY;
 -- 4. 全員が読み書きできるポリシーを設定（ログイン不要）
 CREATE POLICY "誰でも投稿を読める" ON posts FOR SELECT USING (true);
 CREATE POLICY "誰でも投稿できる" ON posts FOR INSERT WITH CHECK (true);
-CREATE POLICY "誰でもいいねできる" ON posts FOR UPDATE USING (true) WITH CHECK (true);
+-- ※ postsへの直接のUPDATEは許可しない（いいねは下の increment_likes 関数で加算する）
 
 CREATE POLICY "誰でもコメントを読める" ON comments FOR SELECT USING (true);
 CREATE POLICY "誰でもコメントできる" ON comments FOR INSERT WITH CHECK (true);

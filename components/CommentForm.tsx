@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseClient } from '@/lib/supabase'
+import { IMAGE_ACCEPT, imageFileName, validateImage } from '@/lib/image'
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
 
 type ReplyTarget = {
   id: string
@@ -37,12 +37,10 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (!file.type.startsWith('image/')) {
-      setError('画像ファイルを選択してください')
-      return
-    }
-    if (file.size > MAX_IMAGE_SIZE) {
-      setError('画像サイズは5MB以内にしてください')
+    const imageError = validateImage(file)
+    if (imageError) {
+      setError(imageError)
+      e.target.value = ''
       return
     }
 
@@ -73,8 +71,7 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
 
       // 画像が選択されていればStorageにアップロード（投稿と同じ保存場所を使う）
       if (imageFile) {
-        const fileExt = imageFile.name.split('.').pop()
-        const fileName = `${crypto.randomUUID()}.${fileExt}`
+        const fileName = imageFileName(imageFile)
 
         const { error: uploadError } = await supabase.storage
           .from('post-images')
@@ -139,6 +136,7 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
         id="comment-textarea"
         value={body}
         onChange={(e) => setBody(e.target.value)}
+        maxLength={3000}
         placeholder={replyTo ? `#${replyTo.number} さんへの返信を書く...` : 'コメントを書いてください...'}
         rows={4}
         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
@@ -167,7 +165,7 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
         ) : (
           <input
             type="file"
-            accept="image/*"
+            accept={IMAGE_ACCEPT}
             onChange={handleImageChange}
             className="text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:text-white file:cursor-pointer file:bg-[#1a3c6e]"
           />
