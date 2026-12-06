@@ -4,8 +4,9 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseClient } from '@/lib/supabase'
-import { IMAGE_ACCEPT, imageFileName, validateImage } from '@/lib/image'
+import { compressImage, IMAGE_ACCEPT, imageFileName, validateImage } from '@/lib/image'
 import { toUserMessage } from '@/lib/errors'
+import { revalidatePosts } from '@/app/actions'
 import { CATEGORIES } from '@/types'
 
 
@@ -62,11 +63,13 @@ export default function PostForm() {
 
       // 画像が選択されていればStorageにアップロード
       if (imageFile) {
-        const fileName = imageFileName(imageFile)
+        // アップロード前に縮小・WebP変換して転送量と保存容量を節約する
+        const { file: uploadFile } = await compressImage(imageFile)
+        const fileName = imageFileName(uploadFile)
 
         const { error: uploadError } = await supabase.storage
           .from('post-images')
-          .upload(fileName, imageFile)
+          .upload(fileName, uploadFile, { contentType: uploadFile.type })
 
         if (uploadError) throw uploadError
 
@@ -84,6 +87,9 @@ export default function PostForm() {
         .single()
 
       if (supabaseError) throw supabaseError
+
+      // 一覧のキャッシュを無効化して、新しい投稿をホーム画面へ即時反映させる
+      await revalidatePosts()
 
       // 作成した投稿の詳細ページへ移動
       router.push(`/posts/${data.id}`)

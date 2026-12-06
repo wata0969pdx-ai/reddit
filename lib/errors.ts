@@ -1,7 +1,7 @@
 // Supabaseから返ってきたエラーを、画面に出すメッセージに変換する
 
 // 連続投稿の制限に引っかかったときのエラーコード
-// （supabase/migrations/007_rate_limit.sql で決めたもの）
+// （supabase/migrations/008_rate_limit.sql で決めたもの）
 const RATE_LIMIT_CODE = 'SB429'
 
 export function toUserMessage(err: unknown, fallback: string): string {

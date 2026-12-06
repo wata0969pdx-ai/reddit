@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseClient } from '@/lib/supabase'
-import { IMAGE_ACCEPT, imageFileName, validateImage } from '@/lib/image'
+import { compressImage, IMAGE_ACCEPT, imageFileName, validateImage } from '@/lib/image'
 import { toUserMessage } from '@/lib/errors'
+import { revalidatePosts } from '@/app/actions'
 
 
 type ReplyTarget = {
@@ -72,11 +73,13 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
 
       // 画像が選択されていればStorageにアップロード（投稿と同じ保存場所を使う）
       if (imageFile) {
-        const fileName = imageFileName(imageFile)
+        // アップロード前に縮小・WebP変換して転送量と保存容量を節約する
+        const { file: uploadFile } = await compressImage(imageFile)
+        const fileName = imageFileName(uploadFile)
 
         const { error: uploadError } = await supabase.storage
           .from('post-images')
-          .upload(fileName, imageFile)
+          .upload(fileName, uploadFile, { contentType: uploadFile.type })
 
         if (uploadError) throw uploadError
 
@@ -101,6 +104,8 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
       setBody('')
       handleRemoveImage()
       onCancelReply?.()
+      // 一覧のキャッシュ（コメント数）を無効化してホーム画面へ即時反映させる
+      await revalidatePosts()
       // サーバーコンポーネントのデータを再取得して画面を更新
       router.refresh()
     } catch (err) {
