@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseClient } from '@/lib/supabase'
 import { IMAGE_ACCEPT, imageFileName, validateImage } from '@/lib/image'
+import { toUserMessage } from '@/lib/errors'
 import { CATEGORIES } from '@/types'
 
 
@@ -88,7 +89,7 @@ export default function PostForm() {
       router.push(`/posts/${data.id}`)
     } catch (err) {
       console.error(err)
-      setError('投稿に失敗しました。もう一度お試しください。')
+      setError(toUserMessage(err, '投稿に失敗しました。もう一度お試しください。'))
       setIsSubmitting(false)
     }
   }

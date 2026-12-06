@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseClient } from '@/lib/supabase'
 import { IMAGE_ACCEPT, imageFileName, validateImage } from '@/lib/image'
+import { toUserMessage } from '@/lib/errors'
 
 
 type ReplyTarget = {
@@ -104,7 +105,7 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
       router.refresh()
     } catch (err) {
       console.error(err)
-      setError('コメントの送信に失敗しました。もう一度お試しください。')
+      setError(toUserMessage(err, 'コメントの送信に失敗しました。もう一度お試しください。'))
     } finally {
       setIsSubmitting(false)
     }
