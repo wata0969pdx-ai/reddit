@@ -31,7 +31,7 @@ export default function CommentBody({ text }: Props) {
         key={`${matchStart}-${numberText}`}
         href={`#comment-${numberText}`}
         className="font-semibold underline"
-        style={{ color: '#1a3c6e' }}
+        style={{ color: '#2e7d32' }}
         onClick={(e) => {
           e.preventDefault()
           const target = document.getElementById(`comment-${numberText}`)

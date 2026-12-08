@@ -122,7 +122,7 @@ export default function PostForm() {
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
         >
           {postCategories.map((cat) => (
             <option key={cat.value} value={cat.value}>
@@ -143,7 +143,7 @@ export default function PostForm() {
           onChange={(e) => setTitle(e.target.value)}
           placeholder="例：久保選手の今シーズンを振り返る"
           maxLength={200}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
         />
         <p className="text-xs text-gray-400 mt-1 text-right">{title.length}/200</p>
       </div>
@@ -158,7 +158,7 @@ export default function PostForm() {
           onChange={(e) => setBody(e.target.value)}
           placeholder="自由に書いてください..."
           rows={8}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 resize-y"
         />
       </div>
 
@@ -191,7 +191,7 @@ export default function PostForm() {
             type="file"
             accept="image/*"
             onChange={handleImageChange}
-            className="w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:text-white file:cursor-pointer file:bg-[#1a3c6e]"
+            className="w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:text-white file:cursor-pointer file:bg-[#2e7d32]"
           />
         )}
         <p className="text-xs text-gray-400 mt-1">5MBまでの画像ファイルを選択できます</p>
@@ -203,7 +203,7 @@ export default function PostForm() {
           type="submit"
           disabled={isSubmitting}
           className="flex-1 py-3 rounded-lg font-semibold text-sm text-white transition-colors disabled:opacity-60"
-          style={{ background: isSubmitting ? '#9ca3af' : '#1a3c6e' }}
+          style={{ background: isSubmitting ? '#9ca3af' : '#2e7d32' }}
         >
           {isSubmitting ? '投稿中...' : '投稿する'}
         </button>

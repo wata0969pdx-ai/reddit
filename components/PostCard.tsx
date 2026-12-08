@@ -52,7 +52,7 @@ export default function PostCard({ post, rank }: Props) {
         </div>
 
         {/* タイトル（クリックでスレッドへ） */}
-        <h2 className="text-sm sm:text-base font-bold text-gray-900 leading-snug line-clamp-2 hover:text-blue-700">
+        <h2 className="text-sm sm:text-base font-bold text-gray-900 leading-snug line-clamp-2 hover:text-green-700">
           {post.title}
         </h2>
       </div>

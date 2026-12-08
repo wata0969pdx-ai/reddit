@@ -10,7 +10,7 @@ export default function Sidebar({ popularPosts }: Props) {
     <aside className="hidden lg:block w-72 flex-shrink-0 space-y-4">
       {/* サイト紹介 */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 text-white font-bold text-sm" style={{ background: '#1a3c6e' }}>
+        <div className="px-4 py-3 text-white font-bold text-sm" style={{ background: '#2e7d32' }}>
           ⚽ サカボードへようこそ
         </div>
         <div className="p-4 text-sm text-gray-600 space-y-3">
@@ -20,7 +20,7 @@ export default function Sidebar({ popularPosts }: Props) {
           <Link
             href="/posts/new"
             className="block text-center font-semibold text-white rounded-full py-2 transition-colors"
-            style={{ background: '#16a34a' }}
+            style={{ background: '#2e7d32' }}
           >
             + 投稿する
           </Link>

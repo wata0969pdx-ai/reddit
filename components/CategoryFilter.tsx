@@ -27,7 +27,7 @@ export default function CategoryFilter() {
             className="whitespace-nowrap text-sm font-medium px-4 py-2 rounded-full transition-colors cursor-pointer border"
             style={
               isActive
-                ? { background: '#1a3c6e', color: 'white', borderColor: '#1a3c6e' }
+                ? { background: '#2e7d32', color: 'white', borderColor: '#2e7d32' }
                 : { background: 'white', color: '#374151', borderColor: '#d1d5db' }
             }
           >

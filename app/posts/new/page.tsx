@@ -6,7 +6,7 @@ export default function NewPostPage() {
     <div className="max-w-2xl mx-auto">
       {/* パンくずリスト */}
       <nav className="text-sm text-gray-500 mb-4">
-        <Link href="/" className="hover:text-blue-600">ホーム</Link>
+        <Link href="/" className="hover:text-green-700">ホーム</Link>
         <span className="mx-2">›</span>
         <span>投稿する</span>
       </nav>

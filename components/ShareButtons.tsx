@@ -54,7 +54,7 @@ export default function ShareButtons({ title, url }: Props) {
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors"
         style={
           copied
-            ? { background: '#f0fdf4', borderColor: '#86efac', color: '#16a34a' }
+            ? { background: '#f0fdf4', borderColor: '#86efac', color: '#2e7d32' }
             : { background: 'white', borderColor: '#d1d5db', color: '#6b7280' }
         }
       >

@@ -129,12 +129,12 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
 
       {/* 返信先の表示 */}
       {replyTo && (
-        <div className="flex items-center justify-between bg-blue-50 border border-blue-200 text-blue-700 px-3 py-2 rounded-lg text-sm">
+        <div className="flex items-center justify-between bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg text-sm">
           <span>#{replyTo.number} さんに返信中</span>
           <button
             type="button"
             onClick={onCancelReply}
-            className="text-blue-400 hover:text-blue-600 font-bold px-2"
+            className="text-green-500 hover:text-green-700 font-bold px-2"
           >
             ✕
           </button>
@@ -147,7 +147,7 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
         onChange={(e) => setBody(e.target.value)}
         placeholder={replyTo ? `#${replyTo.number} さんへの返信を書く...` : 'コメントを書いてください...'}
         rows={4}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 resize-y"
       />
 
       {/* 画像（任意） */}
@@ -175,7 +175,7 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
             type="file"
             accept="image/*"
             onChange={handleImageChange}
-            className="text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:text-white file:cursor-pointer file:bg-[#1a3c6e]"
+            className="text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:text-white file:cursor-pointer file:bg-[#2e7d32]"
           />
         )}
       </div>
@@ -189,7 +189,7 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
           type="submit"
           disabled={isSubmitting || !body.trim()}
           className="px-6 py-2 rounded-lg text-sm font-semibold text-white transition-colors disabled:opacity-60"
-          style={{ background: isSubmitting || !body.trim() ? '#9ca3af' : '#1a3c6e' }}
+          style={{ background: isSubmitting || !body.trim() ? '#9ca3af' : '#2e7d32' }}
         >
           {isSubmitting ? '送信中...' : replyTo ? '返信する' : 'コメントする'}
         </button>

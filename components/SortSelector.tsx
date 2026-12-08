@@ -40,7 +40,7 @@ export default function SortSelector() {
               className="whitespace-nowrap text-xs font-medium px-3 py-1.5 rounded-full transition-colors cursor-pointer border"
               style={
                 isActive
-                  ? { background: '#16a34a', color: 'white', borderColor: '#16a34a' }
+                  ? { background: '#2e7d32', color: 'white', borderColor: '#2e7d32' }
                   : { background: 'white', color: '#374151', borderColor: '#d1d5db' }
               }
             >

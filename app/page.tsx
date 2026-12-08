@@ -117,7 +117,7 @@ export default async function HomePage({
           <Link
             href="/posts/new"
             className="text-sm font-semibold px-4 py-2 rounded-full text-white"
-            style={{ background: '#16a34a' }}
+            style={{ background: '#2e7d32' }}
           >
             + 投稿する
           </Link>
@@ -145,7 +145,7 @@ export default async function HomePage({
             {search ? (
               <>
                 <p className="text-sm">「{search}」に一致する投稿が見つかりませんでした</p>
-                <Link href="/" className="inline-block mt-4 text-sm font-semibold text-blue-600 hover:underline">
+                <Link href="/" className="inline-block mt-4 text-sm font-semibold text-green-700 hover:underline">
                   検索条件をクリアする
                 </Link>
               </>
@@ -156,7 +156,7 @@ export default async function HomePage({
                 <Link
                   href="/posts/new"
                   className="inline-block mt-4 text-sm font-semibold px-6 py-2 rounded-full text-white"
-                  style={{ background: '#1a3c6e' }}
+                  style={{ background: '#2e7d32' }}
                 >
                   投稿する
                 </Link>

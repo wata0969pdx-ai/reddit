@@ -62,21 +62,21 @@ export default function CommentSection({ postId, comments }: Props) {
                 key={comment.id}
                 id={`comment-${number}`}
                 className={`flex gap-3 rounded-lg transition-colors duration-300 ${isReply ? 'ml-16 pl-4 border-l-2' : ''}`}
-                style={isReply ? { borderColor: '#93c5fd' } : undefined}
+                style={isReply ? { borderColor: '#86efac' } : undefined}
               >
                 {/* コメント番号 */}
                 <div
                   className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                  style={{ background: isReply ? '#5b8def' : '#1a3c6e' }}
+                  style={{ background: '#2e7d32' }}
                 >
                   {number}
                 </div>
 
                 {/* コメント内容 */}
-                <div className={`flex-1 rounded-lg px-4 py-3 ${isReply ? 'bg-blue-50' : 'bg-gray-50'}`}>
+                <div className={`flex-1 rounded-lg px-4 py-3 ${isReply ? 'bg-green-50' : 'bg-gray-50'}`}>
                   {/* 返信先の表示 */}
                   {replyToNumber && (
-                    <p className="text-xs font-semibold text-blue-600 mb-1">
+                    <p className="text-xs font-semibold text-green-700 mb-1">
                       → #{replyToNumber} さんへの返信
                     </p>
                   )}
@@ -98,7 +98,7 @@ export default function CommentSection({ postId, comments }: Props) {
                     <CommentLikeButton commentId={comment.id} initialLikes={comment.likes} />
                     <button
                       onClick={() => setReplyTo({ id: comment.id, number })}
-                      className="text-xs font-medium text-gray-400 hover:text-blue-600 transition-colors"
+                      className="text-xs font-medium text-gray-400 hover:text-green-700 transition-colors"
                     >
                       返信する
                     </button>

@@ -40,9 +40,9 @@ export default async function PostDetailPage({ params }: { params: Params }) {
   return (
     <div className="max-w-2xl mx-auto">
       <nav className="text-sm text-gray-500 mb-4">
-        <Link href="/" className="hover:text-blue-600">ホーム</Link>
+        <Link href="/" className="hover:text-green-700">ホーム</Link>
         <span className="mx-2">›</span>
-        <Link href={`/?category=${post.category}`} className="hover:text-blue-600">{categoryLabel}</Link>
+        <Link href={`/?category=${post.category}`} className="hover:text-green-700">{categoryLabel}</Link>
       </nav>
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-4">
