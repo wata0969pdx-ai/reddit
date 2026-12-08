@@ -164,9 +164,9 @@ export default async function HomePage({
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
+          <div className="bg-white rounded-lg border border-gray-200 divide-y divide-gray-100 overflow-hidden">
+            {posts.map((post, i) => (
+              <PostCard key={post.id} post={post} rank={i + 1} />
             ))}
           </div>
         )}

@@ -4,63 +4,59 @@ import { formatRelativeTime } from '@/lib/time'
 
 type Props = {
   post: Post
+  rank?: number
 }
 
-export default function PostCard({ post }: Props) {
+// ランキング順位に応じたバッジの色（上位ほど目立たせる）
+function rankBadgeClass(rank: number): string {
+  if (rank === 1) return 'bg-rose-500 text-white'
+  if (rank <= 3) return 'bg-rose-400 text-white'
+  return 'bg-gray-300 text-gray-700'
+}
+
+export default function PostCard({ post, rank }: Props) {
   const categoryLabel = CATEGORY_LABELS[post.category] ?? post.category
   const categoryColor = CATEGORY_COLORS[post.category] ?? 'bg-gray-100 text-gray-700'
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all overflow-hidden">
-      <div className="flex">
-        {/* 左：いいね数の縦レール（Redditっぽい） */}
-        <div className="flex flex-col items-center justify-start gap-1 px-3 py-4 bg-gray-50 border-r border-gray-100 flex-shrink-0 w-14">
-          <span className="text-lg leading-none">❤️</span>
-          <span className="text-sm font-bold text-gray-700">{post.likes}</span>
+    <Link
+      href={`/posts/${post.id}`}
+      className="flex gap-3 p-3 items-start hover:bg-gray-50 transition-colors"
+    >
+      {/* 左：サムネイル（画像がなければプレースホルダー） */}
+      <div className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden border border-gray-200 bg-gray-100 flex items-center justify-center">
+        {post.image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={post.image_url} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <span className="text-2xl opacity-40">⚽</span>
+        )}
+      </div>
+
+      {/* 右：メタ情報＋タイトル */}
+      <div className="flex-1 min-w-0">
+        {/* 上段：順位・コメント数・時間・カテゴリー */}
+        <div className="flex items-center gap-2 flex-wrap text-xs text-gray-400 mb-1">
+          {rank != null && (
+            <span className={`font-bold px-1.5 py-0.5 rounded ${rankBadgeClass(rank)}`}>
+              {rank}位
+            </span>
+          )}
+          <span className="flex items-center gap-1 text-gray-500 font-semibold">
+            <span>💬</span>
+            <span>{post.comment_count ?? 0}コメント</span>
+          </span>
+          <span>{formatRelativeTime(post.created_at)}</span>
+          <span className={`inline-block px-1.5 py-0.5 rounded-full ${categoryColor}`}>
+            {categoryLabel}
+          </span>
         </div>
 
-        {/* 右：本文（クリックで詳細へ） */}
-        <Link href={`/posts/${post.id}`} className="flex gap-4 p-4 flex-1 min-w-0">
-          <div className="flex-1 min-w-0">
-            {/* カテゴリーバッジ */}
-            <span className={`inline-block text-xs font-semibold px-2 py-1 rounded-full mb-2 ${categoryColor}`}>
-              {categoryLabel}
-            </span>
-
-            {/* タイトル */}
-            <h2 className="text-base font-bold text-gray-900 mb-1 leading-snug hover:text-blue-700">
-              {post.title}
-            </h2>
-
-            {/* 本文のプレビュー（最初の80文字） */}
-            <p className="text-sm text-gray-500 mb-3 line-clamp-2">
-              {post.body.length > 80 ? post.body.slice(0, 80) + '…' : post.body}
-            </p>
-
-            {/* 下部のメタ情報 */}
-            <div className="flex items-center gap-4 text-xs text-gray-400">
-              {/* コメント数 */}
-              <span className="flex items-center gap-1">
-                <span>💬</span>
-                <span>{post.comment_count ?? 0} 件のコメント</span>
-              </span>
-
-              {/* 投稿日時（◯分前） */}
-              <span className="ml-auto">{formatRelativeTime(post.created_at)}</span>
-            </div>
-          </div>
-
-          {/* サムネイル画像 */}
-          {post.image_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={post.image_url}
-              alt=""
-              className="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover border border-gray-200"
-            />
-          )}
-        </Link>
+        {/* タイトル（クリックでスレッドへ） */}
+        <h2 className="text-sm sm:text-base font-bold text-gray-900 leading-snug line-clamp-2 hover:text-blue-700">
+          {post.title}
+        </h2>
       </div>
-    </div>
+    </Link>
   )
 }
