@@ -15,20 +15,20 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body className="min-h-screen" style={{ background: '#f0f4f8' }}>
-        {/* ヘッダー */}
-        <header style={{ background: '#1a3c6e' }} className="text-white shadow-md sticky top-0 z-50">
+        {/* ヘッダー（サッカーの芝をイメージした黄緑） */}
+        <header style={{ background: 'linear-gradient(180deg, #7cb342 0%, #589b2e 100%)' }} className="text-white shadow-md sticky top-0 z-50">
           <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
             {/* ロゴ */}
             <Link href="/" className="flex items-center gap-2">
               <span className="text-2xl">⚽</span>
-              <span className="text-xl font-bold tracking-tight">サカボード</span>
+              <span className="text-xl font-bold tracking-tight" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.25)' }}>サカボード</span>
             </Link>
 
-            {/* 投稿ボタン */}
+            {/* 投稿ボタン（緑ヘッダーで目立つよう白地＋緑文字） */}
             <Link
               href="/posts/new"
-              className="text-sm font-semibold px-4 py-2 rounded-full transition-colors"
-              style={{ background: '#16a34a', color: 'white' }}
+              className="text-sm font-bold px-4 py-2 rounded-full transition-colors shadow-sm hover:bg-green-50"
+              style={{ background: 'white', color: '#4e8a2f' }}
             >
               + 投稿する
             </Link>
