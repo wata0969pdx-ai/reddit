@@ -7,10 +7,9 @@ type Props = {
   rank?: number
 }
 
-// ランキング順位に応じたバッジの色（上位ほど目立たせる）
+// ランキング順位に応じたバッジの色（1〜3位は金色、それ以降はグレー）
 function rankBadgeClass(rank: number): string {
-  if (rank === 1) return 'bg-rose-500 text-white'
-  if (rank <= 3) return 'bg-rose-400 text-white'
+  if (rank <= 3) return 'bg-amber-400 text-white'
   return 'bg-gray-300 text-gray-700'
 }
 
