@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache'
 import { createSupabaseClient } from '@/lib/supabase'
 import CategoryFilter from '@/components/CategoryFilter'
 import SearchBar from '@/components/SearchBar'
-import SortSelector from '@/components/SortSelector'
+import TabBar from '@/components/TabBar'
 import PostCard from '@/components/PostCard'
 import Sidebar from '@/components/Sidebar'
 import Link from 'next/link'
@@ -123,20 +123,23 @@ export default async function HomePage({
           </Link>
         </div>
 
-        {/* 検索ボックス */}
-        <Suspense fallback={<div className="h-10 bg-gray-100 rounded-full animate-pulse mb-4" />}>
-          <SearchBar />
+        {/* アイコンタブバー（並べ替え＋さがす） */}
+        <Suspense fallback={<div className="h-14 bg-gray-100 animate-pulse mb-4 -mx-4" />}>
+          <TabBar />
         </Suspense>
 
-        {/* カテゴリーフィルター */}
-        <Suspense fallback={<div className="h-10 bg-gray-100 rounded animate-pulse mb-4" />}>
-          <CategoryFilter />
-        </Suspense>
+        {/* 検索・カテゴリー（「さがす」タブのスクロール先） */}
+        <div id="find" className="scroll-mt-20">
+          {/* 検索ボックス */}
+          <Suspense fallback={<div className="h-10 bg-gray-100 rounded-full animate-pulse mb-4" />}>
+            <SearchBar />
+          </Suspense>
 
-        {/* 並べ替え */}
-        <Suspense fallback={<div className="h-8 bg-gray-100 rounded animate-pulse mb-4" />}>
-          <SortSelector />
-        </Suspense>
+          {/* カテゴリーフィルター */}
+          <Suspense fallback={<div className="h-10 bg-gray-100 rounded animate-pulse mb-4" />}>
+            <CategoryFilter />
+          </Suspense>
+        </div>
 
         {/* 投稿一覧 */}
         {posts.length === 0 ? (
