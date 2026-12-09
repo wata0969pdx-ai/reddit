@@ -110,17 +110,10 @@ export default async function HomePage({
       {/* 左：メインカラム */}
       <div className="flex-1 min-w-0">
         {/* ページタイトル */}
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4">
           <h1 className="text-lg font-bold text-gray-700">
             {search ? `「${search}」の検索結果` : category && category !== 'all' ? '絞り込み結果' : '最新の投稿'}
           </h1>
-          <Link
-            href="/posts/new"
-            className="text-sm font-semibold px-4 py-2 rounded-full text-white"
-            style={{ background: '#2e7d32' }}
-          >
-            + 投稿する
-          </Link>
         </div>
 
         {/* アイコンタブバー（並べ替え＋さがす） */}
