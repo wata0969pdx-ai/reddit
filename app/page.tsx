@@ -1,72 +1,34 @@
 import { Suspense } from 'react'
 import { unstable_cache } from 'next/cache'
 import { createSupabaseClient } from '@/lib/supabase'
+import { fetchPostsPage } from '@/lib/posts'
 import CategoryFilter from '@/components/CategoryFilter'
 import SearchBar from '@/components/SearchBar'
 import TabBar from '@/components/TabBar'
-import PostCard from '@/components/PostCard'
+import DateNav from '@/components/DateNav'
+import PostList from '@/components/PostList'
 import Sidebar from '@/components/Sidebar'
 import Link from 'next/link'
 import { Post } from '@/types'
 
-type SearchParams = Promise<{ category?: string; search?: string; sort?: string }>
+type SearchParams = Promise<{ category?: string; search?: string; sort?: string; date?: string }>
 
-// ホーム画面の投稿一覧は同じ内容が短時間に何度も読まれるため、
-// unstable_cache で結果を一定時間キャッシュしてDBへの問い合わせ回数を減らす。
-// （引数の category / search / sort は自動でキャッシュキーに含まれる）
-// 新しい投稿やコメントは最大 REVALIDATE_SECONDS 秒で一覧に反映される。
+// 1ページあたりの件数（無限スクロールの単位）。PostList 側と合わせる。
+const PAGE_SIZE = 20
+// 日付指定・コメント数順など、ページングしない表示での取得上限
+const CAP = 100
+// 一覧キャッシュの再検証間隔（秒）。新規投稿/コメントは updateTag('posts') で即時反映。
 const REVALIDATE_SECONDS = 30
 
-// 投稿一覧をSupabaseから取得する関数（キャッシュ対象）
-const fetchPosts = unstable_cache(
-  async (category?: string, search?: string, sort?: string): Promise<Post[]> => {
-    const supabase = createSupabaseClient()
-
-    let query = supabase.from('posts').select('*, comments(count)')
-
-    // 並べ替え：人気順はいいね数、それ以外は新着順で取得する
-    // （コメント数順は件数を取得したあとにJavaScript側で並べ替える）
-    if (sort === 'popular') {
-      query = query.order('likes', { ascending: false }).order('created_at', { ascending: false })
-    } else {
-      query = query.order('created_at', { ascending: false })
-    }
-
-    // カテゴリーが指定されている場合は絞り込む
-    if (category && category !== 'all') {
-      query = query.eq('category', category)
-    }
-
-    // キーワードが指定されている場合はタイトル・本文から検索する
-    if (search) {
-      // フィルター構文を壊す記号を取り除く
-      const keyword = search.replace(/[,()%]/g, '').trim()
-      if (keyword) {
-        query = query.or(`title.ilike.%${keyword}%,body.ilike.%${keyword}%`)
-      }
-    }
-
-    const { data, error } = await query
-
-    if (error) {
-      console.error('投稿の取得に失敗しました:', error)
-      return []
-    }
-
-    // comments(count) の結果を comment_count に変換
-    const posts: Post[] = (data ?? []).map((post) => ({
-      ...post,
-      comment_count: (post.comments as { count: number }[])[0]?.count ?? 0,
-      comments: undefined,
-    }))
-
-    // コメント数順はSupabaseでは並べ替えできないため、ここで並べ替える
-    if (sort === 'comments') {
-      posts.sort((a, b) => (b.comment_count ?? 0) - (a.comment_count ?? 0))
-    }
-
-    return posts
-  },
+// 初期表示ぶんの投稿を取得（キャッシュ対象）。引数は自動でキャッシュキーになる。
+const getInitialPosts = unstable_cache(
+  async (
+    category?: string,
+    search?: string,
+    sort?: string,
+    date?: string,
+    limit?: number
+  ): Promise<Post[]> => fetchPostsPage({ category, search, sort, date, offset: 0, limit }),
   ['home-posts'],
   { revalidate: REVALIDATE_SECONDS, tags: ['posts'] }
 )
@@ -97,11 +59,18 @@ export default async function HomePage({
 }: {
   searchParams: SearchParams
 }) {
-  const { category, search, sort } = await searchParams
+  const { category, search, sort, date } = await searchParams
+
+  // 表示モードの判定
+  const isDateMode = Boolean(date)
+  const isComments = sort === 'comments'
+  // 新着順・人気順の通常表示だけ無限スクロール（日付指定・コメント数順は全件表示）
+  const paginated = !isDateMode && !isComments
+  const limit = paginated ? PAGE_SIZE : CAP
 
   // 投稿一覧とサイドバー用の人気投稿を並行して取得する
   const [posts, popularPosts] = await Promise.all([
-    fetchPosts(category, search, sort),
+    getInitialPosts(category, search, sort, date, limit),
     fetchPopularPosts(),
   ])
 
@@ -134,6 +103,13 @@ export default async function HomePage({
           </Suspense>
         </div>
 
+        {/* 日付ナビ（検索中は非表示） */}
+        {!search && (
+          <Suspense fallback={<div className="h-6 bg-gray-100 rounded animate-pulse mb-4" />}>
+            <DateNav />
+          </Suspense>
+        )}
+
         {/* 投稿一覧 */}
         {posts.length === 0 ? (
           <div className="text-center py-16 text-gray-400">
@@ -143,6 +119,13 @@ export default async function HomePage({
                 <p className="text-sm">「{search}」に一致する投稿が見つかりませんでした</p>
                 <Link href="/" className="inline-block mt-4 text-sm font-semibold text-green-700 hover:underline">
                   検索条件をクリアする
+                </Link>
+              </>
+            ) : isDateMode ? (
+              <>
+                <p className="text-sm">この日の投稿はありません</p>
+                <Link href="/" className="inline-block mt-4 text-sm font-semibold text-green-700 hover:underline">
+                  最近の投稿をすべて見る
                 </Link>
               </>
             ) : (
@@ -160,11 +143,14 @@ export default async function HomePage({
             )}
           </div>
         ) : (
-          <div className="bg-white rounded-lg border border-gray-200 divide-y divide-gray-100 overflow-hidden">
-            {posts.map((post, i) => (
-              <PostCard key={post.id} post={post} rank={i + 1} />
-            ))}
-          </div>
+          <PostList
+            initialPosts={posts}
+            category={category}
+            search={search}
+            sort={sort}
+            date={date}
+            canLoadMore={paginated}
+          />
         )}
       </div>
 
