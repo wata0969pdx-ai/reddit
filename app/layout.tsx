@@ -47,8 +47,11 @@ export default function RootLayout({
         </main>
 
         {/* フッター */}
-        <footer className="text-center text-sm text-gray-400 py-8 mt-8">
-          <p>© 2025 サカボード - サッカーファンのコミュニティ</p>
+        <footer className="text-center text-sm text-gray-400 py-8 mt-8 space-y-2">
+          <Link href="/guide" className="text-green-700 font-semibold hover:underline">
+            📖 使い方
+          </Link>
+          <p>© 2026 サカボード - サッカーファンのコミュニティ</p>
         </footer>
       </body>
     </html>

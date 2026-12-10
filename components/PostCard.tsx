@@ -41,9 +41,12 @@ export default function PostCard({ post, rank }: Props) {
               {rank}位
             </span>
           )}
-          <span className="flex items-center gap-1 text-gray-500 font-semibold">
-            <span>💬</span>
-            <span>{post.comment_count ?? 0}コメント</span>
+          {/* コメント数バッジ（ガルちゃん風の目立つ吹き出し） */}
+          <span className="inline-flex items-center gap-1 rounded-full bg-green-600 text-white font-bold px-2 py-0.5">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.38 8.38 0 0 1-.9-4 8.5 8.5 0 0 1 17 0z" />
+            </svg>
+            {post.comment_count ?? 0}
           </span>
           <span>{formatRelativeTime(post.created_at)}</span>
           <span className={`inline-block px-1.5 py-0.5 rounded-full ${categoryColor}`}>
