@@ -11,7 +11,7 @@ import Sidebar from '@/components/Sidebar'
 import Link from 'next/link'
 import { Post } from '@/types'
 
-type SearchParams = Promise<{ category?: string; search?: string; sort?: string; date?: string }>
+type SearchParams = Promise<{ category?: string; search?: string; sort?: string; date?: string; find?: string }>
 
 // 1ページあたりの件数（無限スクロールの単位）。PostList 側と合わせる。
 const PAGE_SIZE = 20
@@ -59,7 +59,7 @@ export default async function HomePage({
 }: {
   searchParams: SearchParams
 }) {
-  const { category, search, sort, date } = await searchParams
+  const { category, search, sort, date, find } = await searchParams
 
   // 表示モードの判定
   const isDateMode = Boolean(date)
@@ -90,12 +90,14 @@ export default async function HomePage({
           <TabBar />
         </Suspense>
 
-        {/* 検索・カテゴリー（「さがす」タブのスクロール先） */}
-        <div id="find" className="scroll-mt-20">
-          {/* 検索ボックス */}
-          <Suspense fallback={<div className="h-10 bg-gray-100 rounded-full animate-pulse mb-4" />}>
-            <SearchBar />
-          </Suspense>
+        {/* 検索・カテゴリー */}
+        <div>
+          {/* 検索ボックスは「さがす」タブを押したとき、または検索中のみ表示 */}
+          {(find || search) && (
+            <Suspense fallback={<div className="h-10 bg-gray-100 rounded-full animate-pulse mb-4" />}>
+              <SearchBar />
+            </Suspense>
+          )}
 
           {/* カテゴリーフィルター */}
           <Suspense fallback={<div className="h-10 bg-gray-100 rounded animate-pulse mb-4" />}>

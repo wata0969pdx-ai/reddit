@@ -30,6 +30,7 @@ export default function SearchBar() {
         value={keyword}
         onChange={(e) => setKeyword(e.target.value)}
         placeholder="タイトル・本文を検索..."
+        autoFocus
         className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-500"
       />
       <button

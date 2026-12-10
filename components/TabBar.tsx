@@ -54,6 +54,16 @@ export default function TabBar() {
     return qs ? `/?${qs}` : '/'
   }
 
+  // 「さがす」：検索バーの表示/非表示をトグルする
+  const isFind = searchParams.has('find')
+  function findHref(): string {
+    const params = new URLSearchParams(searchParams.toString())
+    if (isFind) params.delete('find')
+    else params.set('find', '1')
+    const qs = params.toString()
+    return qs ? `/?${qs}` : '/'
+  }
+
   return (
     <div className="-mx-4 mb-4 bg-white border-y border-gray-200">
       <div className="grid grid-cols-4">
@@ -75,14 +85,18 @@ export default function TabBar() {
           )
         })}
 
-        {/* さがす：検索・カテゴリーの場所へスクロール */}
-        <a
-          href="#find"
-          className="flex flex-col items-center justify-center gap-1 py-2.5 border-b-2 border-transparent text-gray-400 hover:text-gray-600 transition-colors"
+        {/* さがす：検索バーの表示/非表示をトグル */}
+        <Link
+          href={findHref()}
+          className={`flex flex-col items-center justify-center gap-1 py-2.5 border-b-2 transition-colors ${
+            isFind
+              ? 'border-green-600 text-green-700'
+              : 'border-transparent text-gray-400 hover:text-gray-600'
+          }`}
         >
           <SearchIcon />
           <span className="text-xs font-semibold">さがす</span>
-        </a>
+        </Link>
       </div>
     </div>
   )
