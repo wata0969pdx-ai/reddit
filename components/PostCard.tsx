@@ -15,7 +15,8 @@ function rankBadgeClass(rank: number): string {
 }
 
 export default function PostCard({ post, rank }: Props) {
-  // 画像がない投稿は、カテゴリー別の絵文字＋背景色をサムネにする
+  // サムネ画像：投稿画像 → コメント画像（lib/postsで解決済み）→ なければカテゴリー絵文字
+  const imageUrl = post.thumbnail_url ?? post.image_url
   const thumb = CATEGORY_THUMB[post.category] ?? DEFAULT_THUMB
 
   return (
@@ -26,11 +27,11 @@ export default function PostCard({ post, rank }: Props) {
       {/* 左：サムネイル（左上にランキングを重ねて表示） */}
       <div
         className="relative flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden border border-gray-200 bg-gray-100 flex items-center justify-center"
-        style={post.image_url ? undefined : { background: thumb.bg }}
+        style={imageUrl ? undefined : { background: thumb.bg }}
       >
-        {post.image_url ? (
+        {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={post.image_url} alt="" className="w-full h-full object-cover" />
+          <img src={imageUrl} alt="" className="w-full h-full object-cover" />
         ) : (
           <span className="text-3xl" aria-hidden>{thumb.emoji}</span>
         )}

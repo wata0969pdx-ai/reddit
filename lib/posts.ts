@@ -64,7 +64,36 @@ export async function fetchPostsPage(params: PostsParams): Promise<Post[]> {
     ...post,
     comment_count: (post.comments as { count: number }[])[0]?.count ?? 0,
     comments: undefined,
+    // まずは投稿自身の画像をサムネ候補にする
+    thumbnail_url: post.image_url ?? null,
   }))
+
+  // 投稿に画像がない場合は、そのスレッドのコメントに貼られた画像を優先的にサムネに使う。
+  // （投稿画像 → コメント画像 → カテゴリー絵文字 の優先順）
+  const missingIds = posts.filter((p) => !p.thumbnail_url).map((p) => p.id)
+  if (missingIds.length > 0) {
+    const { data: commentImages } = await supabase
+      .from('comments')
+      .select('post_id, image_url, created_at')
+      .in('post_id', missingIds)
+      .not('image_url', 'is', null)
+      .order('created_at', { ascending: true })
+      .limit(200)
+
+    // 各投稿について、いちばん古い（最初の）画像コメントを採用する
+    const firstImageByPost = new Map<string, string>()
+    for (const row of commentImages ?? []) {
+      const r = row as { post_id: string; image_url: string | null }
+      if (r.image_url && !firstImageByPost.has(r.post_id)) {
+        firstImageByPost.set(r.post_id, r.image_url)
+      }
+    }
+    for (const p of posts) {
+      if (!p.thumbnail_url && firstImageByPost.has(p.id)) {
+        p.thumbnail_url = firstImageByPost.get(p.id) ?? null
+      }
+    }
+  }
 
   // コメント数順はDB側で並べ替えできないため、取得後にJS側で並べ替える
   // （この並べ替えはページング（無限スクロール）とは併用しない前提）

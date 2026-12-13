@@ -7,6 +7,8 @@ export type Post = {
   image_url: string | null
   created_at: string
   comment_count?: number
+  // 一覧サムネ用：投稿画像、なければコメントの画像を使う（lib/posts.tsで解決）
+  thumbnail_url?: string | null
 }
 
 export type Comment = {
