@@ -48,3 +48,16 @@ export const CATEGORY_COLORS: Record<string, string> = {
   live: 'bg-orange-100 text-orange-800',
   chat: 'bg-gray-100 text-gray-700',
 }
+
+// 画像がない投稿のサムネ（カテゴリー別の絵文字＋背景色）
+export const CATEGORY_THUMB: Record<string, { emoji: string; bg: string }> = {
+  japan: { emoji: '🇯🇵', bg: '#e8f0fe' },
+  jleague: { emoji: '🏟️', bg: '#fdeaea' },
+  world: { emoji: '🌍', bg: '#e7f6ec' },
+  transfer: { emoji: '💰', bg: '#fdf3e0' },
+  live: { emoji: '📣', bg: '#feeede' },
+  chat: { emoji: '💬', bg: '#eef0f2' },
+}
+
+export const DEFAULT_THUMB = { emoji: '⚽', bg: '#f0f4f8' }
+

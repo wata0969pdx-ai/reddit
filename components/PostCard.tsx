@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Post } from '@/types'
+import { Post, CATEGORY_THUMB, DEFAULT_THUMB } from '@/types'
 import { formatRelativeTime } from '@/lib/time'
 
 type Props = {
@@ -15,18 +15,24 @@ function rankBadgeClass(rank: number): string {
 }
 
 export default function PostCard({ post, rank }: Props) {
+  // 画像がない投稿は、カテゴリー別の絵文字＋背景色をサムネにする
+  const thumb = CATEGORY_THUMB[post.category] ?? DEFAULT_THUMB
+
   return (
     <Link
       href={`/posts/${post.id}`}
       className="flex gap-3 p-3 items-start hover:bg-gray-50 transition-colors"
     >
       {/* 左：サムネイル（左上にランキングを重ねて表示） */}
-      <div className="relative flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden border border-gray-200 bg-gray-100 flex items-center justify-center">
+      <div
+        className="relative flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden border border-gray-200 bg-gray-100 flex items-center justify-center"
+        style={post.image_url ? undefined : { background: thumb.bg }}
+      >
         {post.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={post.image_url} alt="" className="w-full h-full object-cover" />
         ) : (
-          <span className="text-2xl opacity-40">⚽</span>
+          <span className="text-3xl" aria-hidden>{thumb.emoji}</span>
         )}
         {rank != null && (
           <span
