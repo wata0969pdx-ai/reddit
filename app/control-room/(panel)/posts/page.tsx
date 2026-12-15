@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { createAdminSupabase } from '@/lib/supabase-admin'
+import { getIpsForTargets } from '@/lib/moderation'
 import { CATEGORY_LABELS } from '@/types'
 import { formatRelativeTime } from '@/lib/time'
-import { deletePost } from '@/app/control-room/actions'
+import { deletePost, banIp } from '@/app/control-room/actions'
 import ConfirmSubmit from '@/components/admin/ConfirmSubmit'
 
 export const dynamic = 'force-dynamic'
@@ -25,6 +26,7 @@ export default async function AdminPostsPage() {
     .limit(50)
 
   const posts = (data ?? []) as Row[]
+  const ipMap = await getIpsForTargets('post', posts.map((p) => p.id))
 
   return (
     <div className="space-y-5">
@@ -39,6 +41,7 @@ export default async function AdminPostsPage() {
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">カテゴリー</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">いいね</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">コメント</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">IPアドレス</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">投稿日時</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">操作</th>
               </tr>
@@ -46,39 +49,50 @@ export default async function AdminPostsPage() {
             <tbody className="divide-y divide-gray-100">
               {posts.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-gray-400">投稿がありません</td>
+                  <td colSpan={7} className="px-4 py-8 text-center text-gray-400">投稿がありません</td>
                 </tr>
               ) : (
-                posts.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 max-w-xs">
-                      <Link href={`/posts/${p.id}`} target="_blank" className="text-gray-800 hover:text-green-700 font-medium line-clamp-1">
-                        {p.title}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-600">{CATEGORY_LABELS[p.category] ?? p.category}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-600">{p.likes}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-600">{p.comments?.[0]?.count ?? 0}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-400">{formatRelativeTime(p.created_at)}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <form action={deletePost}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <ConfirmSubmit
-                          message="この投稿を削除しますか？コメントも一緒に削除されます。"
-                          className="text-xs font-semibold text-red-600 hover:text-red-800 hover:underline"
-                        >
-                          削除
-                        </ConfirmSubmit>
-                      </form>
-                    </td>
-                  </tr>
-                ))
+                posts.map((p) => {
+                  const ip = ipMap.get(p.id)
+                  return (
+                    <tr key={p.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 max-w-xs">
+                        <Link href={`/posts/${p.id}`} target="_blank" className="text-gray-800 hover:text-green-700 font-medium line-clamp-1">
+                          {p.title}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-gray-600">{CATEGORY_LABELS[p.category] ?? p.category}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-gray-600">{p.likes}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-gray-600">{p.comments?.[0]?.count ?? 0}</td>
+                      <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-gray-600">{ip ?? '—'}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-gray-400">{formatRelativeTime(p.created_at)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          <form action={deletePost}>
+                            <input type="hidden" name="id" value={p.id} />
+                            <ConfirmSubmit message="この投稿を削除しますか？コメントも一緒に削除されます。" className="text-xs font-semibold text-red-600 hover:text-red-800 hover:underline">
+                              削除
+                            </ConfirmSubmit>
+                          </form>
+                          {ip && (
+                            <form action={banIp}>
+                              <input type="hidden" name="ip" value={ip} />
+                              <ConfirmSubmit message={`IP ${ip} をアクセス禁止にしますか？`} className="text-xs font-semibold text-orange-600 hover:text-orange-800 hover:underline">
+                                IP禁止
+                              </ConfirmSubmit>
+                            </form>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
-      <p className="text-xs text-gray-400">最新50件を表示しています。</p>
+      <p className="text-xs text-gray-400">最新50件を表示しています。IPは記録が有効な投稿のみ表示されます。</p>
     </div>
   )
 }

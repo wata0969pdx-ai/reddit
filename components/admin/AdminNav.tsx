@@ -33,6 +33,15 @@ const ITEMS = [
       </svg>
     ),
   },
+  {
+    href: '/control-room/bans',
+    label: 'アクセス禁止',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" />
+      </svg>
+    ),
+  },
 ]
 
 export default function AdminNav() {

@@ -73,3 +73,37 @@ export async function deleteComment(formData: FormData) {
   revalidatePath('/control-room/comments')
   revalidatePath('/control-room')
 }
+
+// IPをアクセス禁止にする（管理者のみ）
+export async function banIp(formData: FormData) {
+  const adminEmail = await getAdminEmail()
+  if (!adminEmail) throw new Error('権限がありません')
+
+  const ip = String(formData.get('ip') ?? '').trim()
+  if (!ip || ip === 'unknown') return
+
+  const reason = String(formData.get('reason') ?? '').trim() || null
+
+  const admin = createAdminSupabase()
+  const { error } = await admin.from('banned_ips').upsert({ ip, reason })
+  if (error) throw error
+
+  revalidatePath('/control-room/bans')
+  revalidatePath('/control-room/posts')
+  revalidatePath('/control-room/comments')
+}
+
+// IPのアクセス禁止を解除する（管理者のみ）
+export async function unbanIp(formData: FormData) {
+  const adminEmail = await getAdminEmail()
+  if (!adminEmail) throw new Error('権限がありません')
+
+  const ip = String(formData.get('ip') ?? '').trim()
+  if (!ip) return
+
+  const admin = createAdminSupabase()
+  const { error } = await admin.from('banned_ips').delete().eq('ip', ip)
+  if (error) throw error
+
+  revalidatePath('/control-room/bans')
+}

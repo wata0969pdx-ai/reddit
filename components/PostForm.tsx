@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseClient } from '@/lib/supabase'
 import { compressImage } from '@/lib/image'
-import { revalidatePosts } from '@/app/actions'
+import { createPost } from '@/app/actions'
 import { CATEGORIES } from '@/types'
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -83,19 +83,22 @@ export default function PostForm() {
         imageUrl = publicUrlData.publicUrl
       }
 
-      const { data, error: supabaseError } = await supabase
-        .from('posts')
-        .insert({ title: title.trim(), body: body.trim(), category, image_url: imageUrl })
-        .select()
-        .single()
+      // サーバー経由で作成（IP記録・BANチェックのため）
+      const result = await createPost({
+        title: title.trim(),
+        body: body.trim(),
+        category,
+        imageUrl,
+      })
 
-      if (supabaseError) throw supabaseError
-
-      // 一覧のキャッシュを無効化して、新しい投稿をホーム画面へ即時反映させる
-      await revalidatePosts()
+      if (result.error || !result.id) {
+        setError(result.error ?? '投稿に失敗しました。もう一度お試しください。')
+        setIsSubmitting(false)
+        return
+      }
 
       // 作成した投稿の詳細ページへ移動
-      router.push(`/posts/${data.id}`)
+      router.push(`/posts/${result.id}`)
     } catch (err) {
       console.error(err)
       setError('投稿に失敗しました。もう一度お試しください。')
