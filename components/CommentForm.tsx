@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createSupabaseClient } from '@/lib/supabase'
@@ -17,23 +17,30 @@ type ReplyTarget = {
 type Props = {
   postId: string
   replyTo?: ReplyTarget
+  // 指定時のみ返信先の「✕（解除）」を表示する。送信後にも呼ばれる
   onCancelReply?: () => void
+  // スレッド内に置く小さめの版（行数を減らし、ヒントを省略）
+  compact?: boolean
+  // この値が変わるたびに入力欄へフォーカスする（「返信」ボタンを押したとき用）
+  focusSignal?: number
 }
 
-export default function CommentForm({ postId, replyTo = null, onCancelReply }: Props) {
+export default function CommentForm({ postId, replyTo = null, onCancelReply, compact = false, focusSignal = 0 }: Props) {
   const router = useRouter()
   const [body, setBody] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // 返信先が変わったら入力欄にフォーカスする
+  // 「返信」ボタンが押されたら入力欄にフォーカスする（1ページに複数フォームがあっても対象だけ）
   useEffect(() => {
-    if (replyTo) {
-      document.getElementById('comment-textarea')?.focus()
+    if (focusSignal > 0) {
+      textareaRef.current?.focus()
+      textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
-  }, [replyTo])
+  }, [focusSignal])
 
   function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -130,23 +137,26 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
       {/* 返信先の表示 */}
       {replyTo && (
         <div className="flex items-center justify-between bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg text-sm">
-          <span>#{replyTo.number} さんに返信中</span>
-          <button
-            type="button"
-            onClick={onCancelReply}
-            className="text-green-500 hover:text-green-700 font-bold px-2"
-          >
-            ✕
-          </button>
+          <span>{replyTo.number}. 匿名 さんに返信中</span>
+          {onCancelReply && (
+            <button
+              type="button"
+              onClick={onCancelReply}
+              className="text-green-500 hover:text-green-700 font-bold px-2"
+              aria-label="返信先を元に戻す"
+            >
+              ✕
+            </button>
+          )}
         </div>
       )}
 
       <textarea
-        id="comment-textarea"
+        ref={textareaRef}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder={replyTo ? `#${replyTo.number} さんへの返信を書く...` : 'コメントを書いてください...'}
-        rows={4}
+        placeholder={replyTo ? `${replyTo.number}. 匿名 さんに返信する...` : 'コメントを書いてください...'}
+        rows={compact ? 2 : 4}
         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 resize-y"
       />
 
@@ -180,9 +190,11 @@ export default function CommentForm({ postId, replyTo = null, onCancelReply }: P
         )}
       </div>
 
-      <p className="text-xs text-gray-400">
-        ヒント：本文に <span className="font-mono font-semibold">{'>>'}番号</span> と書くと、そのコメントへのリンクになります（例：{'>>2'}）
-      </p>
+      {!compact && (
+        <p className="text-xs text-gray-400">
+          ヒント：本文に <span className="font-mono font-semibold">{'>>'}番号</span> と書くと、そのコメントへのリンクになります（例：{'>>2'}）
+        </p>
+      )}
 
       <div className="flex justify-end">
         <button

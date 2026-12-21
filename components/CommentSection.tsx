@@ -98,10 +98,13 @@ function CommentItem({ comment, number, parentNumber, onReply, onJump, footerLef
   )
 }
 
+type ThreadReply = { target: NonNullable<ReplyTarget>; tick: number }
+
 export default function CommentSection({ postId, comments }: Props) {
-  const [replyTo, setReplyTo] = useState<ReplyTarget>(null)
   // 返信を開いている親コメントのID
   const [openRoots, setOpenRoots] = useState<Set<string>>(new Set())
+  // スレッドごとの返信フォームの状態（返信先と、フォーカス用のカウンタ）
+  const [threadReply, setThreadReply] = useState<Record<string, ThreadReply>>({})
 
   // コメントID → 番号（何番目のコメントか。返信も含めた通し番号）
   const numberById = new Map(comments.map((c, index) => [c.id, index + 1]))
@@ -144,6 +147,27 @@ export default function CommentSection({ postId, comments }: Props) {
     })
   }
 
+  // 「返信」ボタン：そのコメントのスレッドを開き、スレッド内のフォームの返信先にしてフォーカスする
+  function startReply(target: { id: string; number: number }) {
+    const rootId = rootIdOf.get(target.id) ?? target.id
+    setOpenRoots((prev) => new Set(prev).add(rootId))
+    setThreadReply((prev) => ({
+      ...prev,
+      [rootId]: { target, tick: (prev[rootId]?.tick ?? 0) + 1 },
+    }))
+  }
+
+  // スレッドの返信先を親コメントに戻す（送信後・✕）
+  function resetThreadTarget(rootId: string) {
+    setThreadReply((prev) => {
+      const cur = prev[rootId]
+      if (!cur) return prev
+      const rest = { ...prev }
+      delete rest[rootId]
+      return rest
+    })
+  }
+
   // >>番号 へジャンプ。隠れている返信なら、親の返信一覧を開いてからスクロールする。
   function jumpTo(number: number) {
     const target = comments[number - 1]
@@ -163,9 +187,9 @@ export default function CommentSection({ postId, comments }: Props) {
         コメント ({comments.length})
       </h2>
 
-      {/* コメント投稿フォーム */}
+      {/* 新しいコメントの投稿フォーム（返信はスレッドを開いた先のフォームから） */}
       <div className="mb-6">
-        <CommentForm postId={postId} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />
+        <CommentForm postId={postId} />
       </div>
 
       {/* コメント一覧：親コメントだけ表示。返信は「◯件の返信」で開くとぶら下がって表示 */}
@@ -178,12 +202,17 @@ export default function CommentSection({ postId, comments }: Props) {
           {roots.map((root) => {
             const thread = threadByRoot.get(root.id) ?? []
             const open = openRoots.has(root.id)
+            const rootNumber = numberById.get(root.id) ?? 0
+            const tr = threadReply[root.id]
+            // スレッド内フォームの返信先：「返信」で選んだコメント。未選択なら親コメント
+            const target = tr?.target ?? { id: root.id, number: rootNumber }
+            const isRootTarget = target.id === root.id
             return (
               <div key={root.id} className="py-4">
                 <CommentItem
                   comment={root}
-                  number={numberById.get(root.id) ?? 0}
-                  onReply={setReplyTo}
+                  number={rootNumber}
+                  onReply={startReply}
                   onJump={jumpTo}
                   footerLeft={
                     thread.length > 0 ? (
@@ -202,8 +231,8 @@ export default function CommentSection({ postId, comments }: Props) {
                   }
                 />
 
-                {/* ぶら下がる返信（返信の返信も含めて、すべて時系列で1列に並べる） */}
-                {open && thread.length > 0 && (
+                {/* ぶら下がる返信（返信の返信も含めて、すべて時系列で1列に並べる）＋返信フォーム */}
+                {open && (
                   <div className="mt-3 ml-2 sm:ml-4 pl-3 sm:pl-4 border-l-2 border-green-200 space-y-3">
                     {thread.map((r) => (
                       <div key={r.id} className="bg-green-50/50 rounded-lg p-3">
@@ -211,16 +240,28 @@ export default function CommentSection({ postId, comments }: Props) {
                           comment={r}
                           number={numberById.get(r.id) ?? 0}
                           parentNumber={r.reply_to_id ? numberById.get(r.reply_to_id) : undefined}
-                          onReply={setReplyTo}
+                          onReply={startReply}
                           onJump={jumpTo}
                         />
                       </div>
                     ))}
+
+                    {/* この流れのまま返信できるフォーム */}
+                    <div className="bg-white border border-green-200 rounded-lg p-3">
+                      <CommentForm
+                        postId={postId}
+                        replyTo={target}
+                        onCancelReply={isRootTarget ? undefined : () => resetThreadTarget(root.id)}
+                        compact
+                        focusSignal={tr?.tick ?? 0}
+                      />
+                    </div>
+
                     <button
                       onClick={() => toggleRoot(root.id)}
                       className="text-xs font-semibold text-gray-400 hover:text-green-700"
                     >
-                      ▲ 返信を閉じる
+                      ▲ 閉じる
                     </button>
                   </div>
                 )}
