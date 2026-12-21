@@ -9,15 +9,14 @@ type Props = {
   onAnchor?: (number: number) => void
 }
 
-// >>数字 または ＞＞数字 にマッチする正規表現（半角・全角どちらにも対応）
-const ANCHOR_PATTERN = /(>{2}|＞{2})(\d+)/g
-
 export default function CommentBody({ text, onAnchor }: Props) {
   const parts: React.ReactNode[] = []
   let lastIndex = 0
   let match: RegExpExecArray | null
 
-  ANCHOR_PATTERN.lastIndex = 0
+  // >>数字 または ＞＞数字 にマッチする正規表現（半角・全角どちらにも対応）
+  // （g フラグの正規表現は状態を持つので、描画ごとに作り直す）
+  const ANCHOR_PATTERN = /(>{2}|＞{2})(\d+)/g
   while ((match = ANCHOR_PATTERN.exec(text)) !== null) {
     const [fullMatch, , numberText] = match
     const matchStart = match.index
