@@ -26,7 +26,7 @@ function formatDate(dateString: string): string {
 }
 
 // 指定番号のコメントへスクロールして一瞬ハイライトする
-function jumpTo(number: number) {
+function scrollToComment(number: number) {
   const target = document.getElementById(`comment-${number}`)
   if (!target) return
   target.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -34,23 +34,25 @@ function jumpTo(number: number) {
   setTimeout(() => target.classList.remove('comment-highlight'), 1500)
 }
 
+const BubbleIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.38 8.38 0 0 1-.9-4 8.5 8.5 0 0 1 17 0z" />
+  </svg>
+)
+
 type ItemProps = {
   comment: Comment
-  numberById: Map<string, number>
-  repliesById: Map<string, Comment[]>
+  number: number
+  parentNumber?: number
   onReply: (target: { id: string; number: number }) => void
-  // 一覧本体の項目だけジャンプ先のidを持たせる（返信展開内では重複させない）
-  anchor: boolean
+  onJump: (number: number) => void
+  footerLeft?: React.ReactNode
 }
 
-function CommentItem({ comment, numberById, repliesById, onReply, anchor }: ItemProps) {
-  const [open, setOpen] = useState(false)
-  const number = numberById.get(comment.id) ?? 0
-  const parentNumber = comment.reply_to_id ? numberById.get(comment.reply_to_id) : undefined
-  const replies = repliesById.get(comment.id) ?? []
-
+// コメント1件の表示（親コメント・ぶら下がる返信の共通部品）
+function CommentItem({ comment, number, parentNumber, onReply, onJump, footerLeft }: ItemProps) {
   return (
-    <div id={anchor ? `comment-${number}` : undefined} className="rounded-lg transition-colors duration-300">
+    <div id={`comment-${number}`} className="rounded-lg transition-colors duration-300">
       {/* ヘッダー：番号・日時・返信ボタン */}
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <p className="text-xs text-gray-400 tabular-nums">
@@ -60,9 +62,7 @@ function CommentItem({ comment, numberById, repliesById, onReply, anchor }: Item
           onClick={() => onReply({ id: comment.id, number })}
           className="flex items-center gap-1 text-xs text-gray-400 hover:text-green-700 transition-colors flex-shrink-0"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-            <path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.38 8.38 0 0 1-.9-4 8.5 8.5 0 0 1 17 0z" />
-          </svg>
+          <BubbleIcon />
           返信
         </button>
       </div>
@@ -70,14 +70,14 @@ function CommentItem({ comment, numberById, repliesById, onReply, anchor }: Item
       {/* 返信先（>>番号） */}
       {parentNumber && (
         <button
-          onClick={() => jumpTo(parentNumber)}
+          onClick={() => onJump(parentNumber)}
           className="inline-block mb-1.5 px-2 py-0.5 rounded bg-green-50 text-green-700 text-sm font-bold hover:bg-green-100"
         >
           &gt;&gt;{parentNumber}
         </button>
       )}
 
-      <CommentBody text={comment.body} />
+      <CommentBody text={comment.body} onAnchor={onJump} />
 
       {/* 添付画像 */}
       {comment.image_url && (
@@ -89,61 +89,72 @@ function CommentItem({ comment, numberById, repliesById, onReply, anchor }: Item
         />
       )}
 
-      {/* フッター：◯件の返信・いいね */}
+      {/* フッター */}
       <div className="flex items-center justify-between gap-3 mt-3">
-        {replies.length > 0 ? (
-          <button
-            onClick={() => setOpen((v) => !v)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-sm font-semibold transition-colors ${
-              open ? 'bg-green-600 text-white' : 'bg-green-50 text-green-700 hover:bg-green-100'
-            }`}
-            aria-expanded={open}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-              <path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.38 8.38 0 0 1-.9-4 8.5 8.5 0 0 1 17 0z" />
-            </svg>
-            {replies.length}件の返信
-            <span className="text-xs">{open ? '▲' : '▼'}</span>
-          </button>
-        ) : (
-          <span />
-        )}
+        {footerLeft ?? <span />}
         <CommentLikeButton commentId={comment.id} initialLikes={comment.likes} />
       </div>
-
-      {/* 展開した返信一覧 */}
-      {open && replies.length > 0 && (
-        <div className="mt-3 ml-2 sm:ml-4 pl-3 sm:pl-4 border-l-2 border-green-200 space-y-4">
-          {replies.map((r) => (
-            <div key={r.id} className="bg-green-50/50 rounded-lg p-3">
-              <CommentItem
-                comment={r}
-                numberById={numberById}
-                repliesById={repliesById}
-                onReply={onReply}
-                anchor={false}
-              />
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
 
 export default function CommentSection({ postId, comments }: Props) {
   const [replyTo, setReplyTo] = useState<ReplyTarget>(null)
+  // 返信を開いている親コメントのID
+  const [openRoots, setOpenRoots] = useState<Set<string>>(new Set())
 
-  // コメントID → 番号（何番目のコメントか）
+  // コメントID → 番号（何番目のコメントか。返信も含めた通し番号）
   const numberById = new Map(comments.map((c, index) => [c.id, index + 1]))
+  const byId = new Map(comments.map((c) => [c.id, c]))
 
-  // コメントID → そのコメントへの返信一覧（古い順）
-  const repliesById = new Map<string, Comment[]>()
+  // 返信をたどって、いちばん上の親コメント（ぶら下がり先）を求める。
+  // 返信先が削除されている場合は、そのコメント自身を親として扱う。
+  function rootOf(c: Comment): Comment {
+    let cur = c
+    for (let i = 0; i < 1000 && cur.reply_to_id; i++) {
+      const parent = byId.get(cur.reply_to_id)
+      if (!parent) break
+      cur = parent
+    }
+    return cur
+  }
+
+  // 親コメント（一覧に出すもの）と、親ごとのぶら下がり返信（時系列）
+  const roots: Comment[] = []
+  const threadByRoot = new Map<string, Comment[]>()
+  const rootIdOf = new Map<string, string>()
   for (const c of comments) {
-    if (!c.reply_to_id) continue
-    const list = repliesById.get(c.reply_to_id) ?? []
-    list.push(c)
-    repliesById.set(c.reply_to_id, list)
+    const root = rootOf(c)
+    rootIdOf.set(c.id, root.id)
+    if (root.id === c.id) {
+      roots.push(c)
+    } else {
+      const list = threadByRoot.get(root.id) ?? []
+      list.push(c)
+      threadByRoot.set(root.id, list)
+    }
+  }
+
+  function toggleRoot(id: string) {
+    setOpenRoots((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  // >>番号 へジャンプ。隠れている返信なら、親の返信一覧を開いてからスクロールする。
+  function jumpTo(number: number) {
+    const target = comments[number - 1]
+    if (!target) return
+    const rootId = rootIdOf.get(target.id)
+    if (rootId && rootId !== target.id && !openRoots.has(rootId)) {
+      setOpenRoots((prev) => new Set(prev).add(rootId))
+      setTimeout(() => scrollToComment(number), 50)
+    } else {
+      scrollToComment(number)
+    }
   }
 
   return (
@@ -157,24 +168,65 @@ export default function CommentSection({ postId, comments }: Props) {
         <CommentForm postId={postId} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />
       </div>
 
-      {/* コメント一覧（時系列。各コメントの返信は「◯件の返信」で展開） */}
+      {/* コメント一覧：親コメントだけ表示。返信は「◯件の返信」で開くとぶら下がって表示 */}
       {comments.length === 0 ? (
         <p className="text-sm text-gray-400 text-center py-6">
           まだコメントがありません。最初のコメントをどうぞ！
         </p>
       ) : (
         <div className="divide-y divide-gray-100">
-          {comments.map((comment) => (
-            <div key={comment.id} className="py-4">
-              <CommentItem
-                comment={comment}
-                numberById={numberById}
-                repliesById={repliesById}
-                onReply={setReplyTo}
-                anchor
-              />
-            </div>
-          ))}
+          {roots.map((root) => {
+            const thread = threadByRoot.get(root.id) ?? []
+            const open = openRoots.has(root.id)
+            return (
+              <div key={root.id} className="py-4">
+                <CommentItem
+                  comment={root}
+                  number={numberById.get(root.id) ?? 0}
+                  onReply={setReplyTo}
+                  onJump={jumpTo}
+                  footerLeft={
+                    thread.length > 0 ? (
+                      <button
+                        onClick={() => toggleRoot(root.id)}
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-sm font-semibold transition-colors ${
+                          open ? 'bg-green-600 text-white' : 'bg-green-50 text-green-700 hover:bg-green-100'
+                        }`}
+                        aria-expanded={open}
+                      >
+                        <BubbleIcon />
+                        {thread.length}件の返信
+                        <span className="text-xs">{open ? '▲' : '▼'}</span>
+                      </button>
+                    ) : undefined
+                  }
+                />
+
+                {/* ぶら下がる返信（返信の返信も含めて、すべて時系列で1列に並べる） */}
+                {open && thread.length > 0 && (
+                  <div className="mt-3 ml-2 sm:ml-4 pl-3 sm:pl-4 border-l-2 border-green-200 space-y-3">
+                    {thread.map((r) => (
+                      <div key={r.id} className="bg-green-50/50 rounded-lg p-3">
+                        <CommentItem
+                          comment={r}
+                          number={numberById.get(r.id) ?? 0}
+                          parentNumber={r.reply_to_id ? numberById.get(r.reply_to_id) : undefined}
+                          onReply={setReplyTo}
+                          onJump={jumpTo}
+                        />
+                      </div>
+                    ))}
+                    <button
+                      onClick={() => toggleRoot(root.id)}
+                      className="text-xs font-semibold text-gray-400 hover:text-green-700"
+                    >
+                      ▲ 返信を閉じる
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
     </div>
