@@ -13,13 +13,14 @@ type Props = {
   search?: string
   sort?: string
   date?: string
+  board?: string
   // さらに読み込める余地があるか（コメント数順・日付指定時などは false）
   canLoadMore: boolean
 }
 
 // 投稿一覧＋無限スクロール。初期ぶんはサーバーから受け取り、
 // 画面下に近づいたらブラウザから次のページを取得して追記する。
-export default function PostList({ initialPosts, category, search, sort, date, canLoadMore }: Props) {
+export default function PostList({ initialPosts, category, search, sort, date, board, canLoadMore }: Props) {
   const [posts, setPosts] = useState<Post[]>(initialPosts)
   const [hasMore, setHasMore] = useState(canLoadMore && initialPosts.length >= PAGE_SIZE)
   const [loading, setLoading] = useState(false)
@@ -27,10 +28,15 @@ export default function PostList({ initialPosts, category, search, sort, date, c
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   // 絞り込み条件が変わってサーバーから新しい初期ぶんが来たらリセットする
-  useEffect(() => {
+  // （Reactの推奨パターン：effectではなく、描画中に前回の値と比べて調整する）
+  const [prevInitial, setPrevInitial] = useState(initialPosts)
+  const [prevCanLoadMore, setPrevCanLoadMore] = useState(canLoadMore)
+  if (initialPosts !== prevInitial || canLoadMore !== prevCanLoadMore) {
+    setPrevInitial(initialPosts)
+    setPrevCanLoadMore(canLoadMore)
     setPosts(initialPosts)
     setHasMore(canLoadMore && initialPosts.length >= PAGE_SIZE)
-  }, [initialPosts, canLoadMore])
+  }
 
   const loadMore = useCallback(async () => {
     if (loadingRef.current || !hasMore) return
@@ -42,6 +48,7 @@ export default function PostList({ initialPosts, category, search, sort, date, c
         search,
         sort,
         date,
+        board,
         offset: posts.length,
         limit: PAGE_SIZE,
       })
@@ -51,7 +58,7 @@ export default function PostList({ initialPosts, category, search, sort, date, c
       loadingRef.current = false
       setLoading(false)
     }
-  }, [hasMore, posts.length, category, search, sort, date])
+  }, [hasMore, posts.length, category, search, sort, date, board])
 
   // 画面下のセンチネルが見えたら追加読み込み
   useEffect(() => {

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Comment } from '@/types'
 import CommentForm from '@/components/CommentForm'
-import CommentLikeButton from '@/components/CommentLikeButton'
+import VoteBar from '@/components/VoteBar'
 import CommentBody from '@/components/CommentBody'
 
 type ReplyTarget = {
@@ -92,7 +92,13 @@ function CommentItem({ comment, number, parentNumber, onReply, onJump, footerLef
       {/* フッター */}
       <div className="flex items-center justify-between gap-3 mt-3">
         {footerLeft ?? <span />}
-        <CommentLikeButton commentId={comment.id} initialLikes={comment.likes} />
+        <VoteBar
+          targetType="comment"
+          targetId={comment.id}
+          initialLikes={comment.likes ?? 0}
+          initialDislikes={comment.dislikes ?? 0}
+          size="sm"
+        />
       </div>
     </div>
   )

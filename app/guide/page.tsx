@@ -43,7 +43,7 @@ export default function GuidePage() {
           <h2 className="font-bold text-gray-700">トピックの並べ替え</h2>
           <ul className="space-y-2 text-sm text-gray-600">
             <li><span className="font-semibold text-green-700">新着順</span>：新しく投稿されたトピック順</li>
-            <li><span className="font-semibold text-green-700">人気順</span>：いいねが多いトピック順</li>
+            <li><span className="font-semibold text-green-700">人気順</span>：今盛り上がっているトピック順（新しくて評価が高いものが上）</li>
             <li><span className="font-semibold text-green-700">コメント数</span>：コメントが多い盛り上がっているトピック順</li>
             <li><span className="font-semibold text-green-700">さがす</span>：キーワード検索・カテゴリーで絞り込み</li>
           </ul>
@@ -55,7 +55,8 @@ export default function GuidePage() {
           <ul className="space-y-2 text-sm text-gray-600">
             <li>・各コメントの「返信する」から、特定のコメントに返信できます。</li>
             <li>・本文に <span className="font-mono font-semibold">&gt;&gt;番号</span> と書くと、そのコメントへのリンクになります（例：&gt;&gt;2）。</li>
-            <li>・コメントや投稿に「いいね」できます。</li>
+            <li>・投稿やコメントは「＋」「−」で評価できます（1人1票。もう一度押すと取り消し）。</li>
+            <li>・クラブ別の板があります。トップの「クラブ別の板」から選べます。</li>
           </ul>
         </section>
 

@@ -9,6 +9,10 @@ export type Post = {
   comment_count?: number
   // 一覧サムネ用：投稿画像、なければコメントの画像を使う（lib/posts.tsで解決）
   thumbnail_url?: string | null
+  // −（低評価）の数。likes が＋の数（マイグレーション008以降）
+  dislikes?: number
+  // 板（クラブ別など）の slug。null は「総合」
+  board?: string | null
 }
 
 export type Comment = {
@@ -16,6 +20,7 @@ export type Comment = {
   post_id: string
   body: string
   likes: number
+  dislikes?: number
   reply_to_id: string | null
   image_url: string | null
   created_at: string

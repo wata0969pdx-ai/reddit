@@ -10,8 +10,9 @@ import PostList from '@/components/PostList'
 import Sidebar from '@/components/Sidebar'
 import Link from 'next/link'
 import { Post } from '@/types'
+import { getBoard } from '@/lib/boards'
 
-type SearchParams = Promise<{ category?: string; search?: string; sort?: string; date?: string; find?: string }>
+type SearchParams = Promise<{ category?: string; search?: string; sort?: string; date?: string; find?: string; board?: string }>
 
 // 1ページあたりの件数（無限スクロールの単位）。PostList 側と合わせる。
 const PAGE_SIZE = 20
@@ -27,21 +28,22 @@ const getInitialPosts = unstable_cache(
     search?: string,
     sort?: string,
     date?: string,
-    limit?: number
-  ): Promise<Post[]> => fetchPostsPage({ category, search, sort, date, offset: 0, limit }),
+    limit?: number,
+    board?: string
+  ): Promise<Post[]> => fetchPostsPage({ category, search, sort, date, board, offset: 0, limit }),
   ['home-posts'],
   { revalidate: REVALIDATE_SECONDS, tags: ['posts'] }
 )
 
-// サイドバー用：いいねが多い人気の投稿を取得する（キャッシュ対象）
+// サイドバー用：今盛り上がっている投稿（hot順）を取得する（キャッシュ対象）
 const fetchPopularPosts = unstable_cache(
   async (): Promise<Post[]> => {
     const supabase = createSupabaseClient()
-    const { data, error } = await supabase
-      .from('posts')
-      .select('*')
-      .order('likes', { ascending: false })
-      .limit(5)
+    const top = (column: 'hot' | 'likes') =>
+      supabase.from('posts').select('*').order(column, { ascending: false }).limit(5)
+    // hot 列はマイグレーション008で追加。まだ無ければいいね数順で代用
+    let { data, error } = await top('hot')
+    if (error) ({ data, error } = await top('likes'))
 
     if (error) {
       console.error('人気の投稿の取得に失敗しました:', error)
@@ -60,6 +62,8 @@ export default async function HomePage({
   searchParams: SearchParams
 }) {
   const { category, search, sort, date, find } = await searchParams
+  // 一覧にある板だけ受け付ける（不明な slug は無視して総合表示）
+  const board = getBoard((await searchParams).board)
 
   // 表示モードの判定
   const isDateMode = Boolean(date)
@@ -70,7 +74,7 @@ export default async function HomePage({
 
   // 投稿一覧とサイドバー用の人気投稿を並行して取得する
   const [posts, popularPosts] = await Promise.all([
-    getInitialPosts(category, search, sort, date, limit),
+    getInitialPosts(category, search, sort, date, limit, board?.slug),
     fetchPopularPosts(),
   ])
 
@@ -78,12 +82,36 @@ export default async function HomePage({
     <div className="flex gap-6 items-start">
       {/* 左：メインカラム */}
       <div className="flex-1 min-w-0">
-        {/* ページタイトル */}
-        <div className="mb-4">
-          <h1 className="text-lg font-bold text-gray-700">
-            {search ? `「${search}」の検索結果` : category && category !== 'all' ? '絞り込み結果' : '最新の投稿'}
-          </h1>
-        </div>
+        {/* ページタイトル（板を表示中なら板のヘッダー） */}
+        {board ? (
+          <div className="mb-4 bg-white rounded-lg border border-gray-200 p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-4 h-4 rounded-full flex-shrink-0" style={{ background: board.color }} aria-hidden />
+              <div className="min-w-0">
+                <h1 className="text-lg font-bold text-gray-800 truncate">{board.name} 板</h1>
+                <Link href="/boards" className="text-xs text-gray-400 hover:text-green-700">
+                  ‹ 板一覧へ
+                </Link>
+              </div>
+            </div>
+            <Link
+              href={`/posts/new?board=${board.slug}`}
+              className="flex-shrink-0 text-sm font-semibold px-4 py-2 rounded-full text-white"
+              style={{ background: '#2e7d32' }}
+            >
+              この板に投稿
+            </Link>
+          </div>
+        ) : (
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h1 className="text-lg font-bold text-gray-700">
+              {search ? `「${search}」の検索結果` : category && category !== 'all' ? '絞り込み結果' : '最新の投稿'}
+            </h1>
+            <Link href="/boards" className="text-sm font-semibold text-green-700 hover:underline whitespace-nowrap">
+              クラブ別の板 ›
+            </Link>
+          </div>
+        )}
 
         {/* アイコンタブバー（並べ替え＋さがす） */}
         <Suspense fallback={<div className="h-14 bg-gray-100 animate-pulse mb-4 -mx-4" />}>
@@ -132,10 +160,10 @@ export default async function HomePage({
               </>
             ) : (
               <>
-                <p className="text-sm">まだ投稿がありません</p>
+                <p className="text-sm">{board ? 'この板にはまだ投稿がありません' : 'まだ投稿がありません'}</p>
                 <p className="text-sm">最初の投稿をしてみましょう！</p>
                 <Link
-                  href="/posts/new"
+                  href={board ? `/posts/new?board=${board.slug}` : '/posts/new'}
                   className="inline-block mt-4 text-sm font-semibold px-6 py-2 rounded-full text-white"
                   style={{ background: '#2e7d32' }}
                 >
@@ -151,6 +179,7 @@ export default async function HomePage({
             search={search}
             sort={sort}
             date={date}
+            board={board?.slug}
             canLoadMore={paginated}
           />
         )}

@@ -8,12 +8,13 @@ export default function CategoryFilter() {
   const searchParams = useSearchParams()
   const currentCategory = searchParams.get('category') ?? 'all'
 
+  // カテゴリーを切り替えつつ、板・並べ替えなど他の条件は保持する
   function handleCategoryChange(category: string) {
-    if (category === 'all') {
-      router.push('/')
-    } else {
-      router.push(`/?category=${category}`)
-    }
+    const params = new URLSearchParams(searchParams.toString())
+    if (category === 'all') params.delete('category')
+    else params.set('category', category)
+    const qs = params.toString()
+    router.push(qs ? `/?${qs}` : '/')
   }
 
   return (

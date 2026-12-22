@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createSupabaseClient } from '@/lib/supabase'
 import { Post, Comment, CATEGORY_LABELS, CATEGORY_COLORS } from '@/types'
-import LikeButton from '@/components/LikeButton'
+import VoteBar from '@/components/VoteBar'
+import { getBoard } from '@/lib/boards'
 import CommentSection from '@/components/CommentSection'
 import ShareButtons from '@/components/ShareButtons'
 import { formatRelativeTime } from '@/lib/time'
@@ -34,6 +35,7 @@ export default async function PostDetailPage({ params }: { params: Params }) {
 
   const categoryLabel = CATEGORY_LABELS[post.category] ?? post.category
   const categoryColor = CATEGORY_COLORS[post.category] ?? 'bg-gray-100 text-gray-700'
+  const board = getBoard(post.board)
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
   const postUrl = `${siteUrl}/posts/${post.id}`
 
@@ -42,13 +44,28 @@ export default async function PostDetailPage({ params }: { params: Params }) {
       <nav className="text-sm text-gray-500 mb-4">
         <Link href="/" className="hover:text-green-700">ホーム</Link>
         <span className="mx-2">›</span>
-        <Link href={`/?category=${post.category}`} className="hover:text-green-700">{categoryLabel}</Link>
+        {board ? (
+          <Link href={`/?board=${board.slug}`} className="hover:text-green-700">{board.name} 板</Link>
+        ) : (
+          <Link href={`/?category=${post.category}`} className="hover:text-green-700">{categoryLabel}</Link>
+        )}
       </nav>
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-4">
-        <span className={`inline-block text-xs font-semibold px-2 py-1 rounded-full mb-3 ${categoryColor}`}>
-          {categoryLabel}
-        </span>
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          {board && (
+            <Link
+              href={`/?board=${board.slug}`}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200"
+            >
+              <span className="w-2.5 h-2.5 rounded-full" style={{ background: board.color }} aria-hidden />
+              {board.name} 板
+            </Link>
+          )}
+          <span className={`inline-block text-xs font-semibold px-2 py-1 rounded-full ${categoryColor}`}>
+            {categoryLabel}
+          </span>
+        </div>
         <h1 className="text-xl font-bold text-gray-900 mb-3 leading-snug">{post.title}</h1>
         <p className="text-xs text-gray-400 mb-4">{formatRelativeTime(post.created_at)}</p>
 
@@ -65,7 +82,14 @@ export default async function PostDetailPage({ params }: { params: Params }) {
           {post.body}
         </div>
 
-        <LikeButton postId={post.id} initialLikes={post.likes} />
+        <div className="flex justify-end mb-4">
+          <VoteBar
+            targetType="post"
+            targetId={post.id}
+            initialLikes={post.likes ?? 0}
+            initialDislikes={post.dislikes ?? 0}
+          />
+        </div>
         <ShareButtons title={post.title} url={postUrl} />
       </div>
 

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { createAdminSupabase } from '@/lib/supabase-admin'
 import { getIpsForTargets } from '@/lib/moderation'
 import { CATEGORY_LABELS } from '@/types'
+import { getBoard } from '@/lib/boards'
 import { formatRelativeTime } from '@/lib/time'
 import { deletePost, banIp } from '@/app/control-room/actions'
 import ConfirmSubmit from '@/components/admin/ConfirmSubmit'
@@ -13,6 +14,8 @@ type Row = {
   title: string
   category: string
   likes: number
+  dislikes?: number
+  board?: string | null
   created_at: string
   comments: { count: number }[]
 }
@@ -21,7 +24,8 @@ export default async function AdminPostsPage() {
   const admin = createAdminSupabase()
   const { data } = await admin
     .from('posts')
-    .select('id, title, category, likes, created_at, comments(count)')
+    // '*' にしておくと、マイグレーション前（dislikes/board 列が無い）でも壊れない
+    .select('*, comments(count)')
     .order('created_at', { ascending: false })
     .limit(50)
 
@@ -39,7 +43,8 @@ export default async function AdminPostsPage() {
               <tr className="bg-gray-50 text-gray-500 text-left">
                 <th className="px-4 py-3 font-semibold">タイトル</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">カテゴリー</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">いいね</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">板</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">評価</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">コメント</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">IPアドレス</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">投稿日時</th>
@@ -49,7 +54,7 @@ export default async function AdminPostsPage() {
             <tbody className="divide-y divide-gray-100">
               {posts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-gray-400">投稿がありません</td>
+                  <td colSpan={8} className="px-4 py-8 text-center text-gray-400">投稿がありません</td>
                 </tr>
               ) : (
                 posts.map((p) => {
@@ -62,7 +67,11 @@ export default async function AdminPostsPage() {
                         </Link>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-gray-600">{CATEGORY_LABELS[p.category] ?? p.category}</td>
-                      <td className="px-4 py-3 whitespace-nowrap text-gray-600">{p.likes}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-gray-600">{getBoard(p.board)?.name ?? '総合'}</td>
+                      <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                        <span className="text-green-700 font-semibold">+{p.likes ?? 0}</span>
+                        <span className="text-gray-400 ml-1.5">-{p.dislikes ?? 0}</span>
+                      </td>
                       <td className="px-4 py-3 whitespace-nowrap text-gray-600">{p.comments?.[0]?.count ?? 0}</td>
                       <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-gray-600">{ip ?? '—'}</td>
                       <td className="px-4 py-3 whitespace-nowrap text-gray-400">{formatRelativeTime(p.created_at)}</td>

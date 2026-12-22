@@ -12,47 +12,59 @@ export type PostsParams = {
   search?: string
   sort?: string
   date?: string // 'YYYY-MM-DD'(JST) 指定時はその日の投稿だけに絞り込む
+  board?: string // 板（クラブ別など）の slug
   offset?: number
   limit?: number
 }
 
 // 1ページ分の投稿を取得する
 export async function fetchPostsPage(params: PostsParams): Promise<Post[]> {
-  const { category, search, sort, date, offset = 0, limit = 20 } = params
+  const { category, search, sort, date, board, offset = 0, limit = 20 } = params
   const supabase = createSupabaseClient()
 
-  let query = supabase.from('posts').select('*, comments(count)')
+  // 並べ替えの方式。人気順は hot（新しくて評価が高いものが上）。
+  // hot 列はマイグレーション008で追加されるので、まだ無い場合はいいね数順で代用する。
+  const buildQuery = (orderBy: 'hot' | 'likes' | 'created_at') => {
+    let query = supabase.from('posts').select('*, comments(count)')
 
-  // 並べ替え：人気順はいいね数、それ以外は新着順
-  if (sort === 'popular') {
-    query = query.order('likes', { ascending: false }).order('created_at', { ascending: false })
-  } else {
-    query = query.order('created_at', { ascending: false })
-  }
-
-  // カテゴリー絞り込み
-  if (category && category !== 'all') {
-    query = query.eq('category', category)
-  }
-
-  // キーワード検索（フィルター構文を壊す記号は除去）
-  if (search) {
-    const keyword = search.replace(/[,()%]/g, '').trim()
-    if (keyword) {
-      query = query.or(`title.ilike.%${keyword}%,body.ilike.%${keyword}%`)
+    if (orderBy === 'created_at') {
+      query = query.order('created_at', { ascending: false })
+    } else {
+      query = query.order(orderBy, { ascending: false }).order('created_at', { ascending: false })
     }
+
+    // 板で絞り込み
+    if (board) {
+      query = query.eq('board', board)
+    }
+
+    // カテゴリー絞り込み
+    if (category && category !== 'all') {
+      query = query.eq('category', category)
+    }
+
+    // キーワード検索（フィルター構文を壊す記号は除去）
+    if (search) {
+      const keyword = search.replace(/[,()%]/g, '').trim()
+      if (keyword) {
+        query = query.or(`title.ilike.%${keyword}%,body.ilike.%${keyword}%`)
+      }
+    }
+
+    // 日付で絞り込み（その日のJST 0:00〜翌0:00）
+    if (date) {
+      const { startUtc, endUtc } = jstDayRangeUtc(date)
+      query = query.gte('created_at', startUtc).lt('created_at', endUtc)
+    }
+
+    // ページング
+    return query.range(offset, offset + limit - 1)
   }
 
-  // 日付で絞り込み（その日のJST 0:00〜翌0:00）
-  if (date) {
-    const { startUtc, endUtc } = jstDayRangeUtc(date)
-    query = query.gte('created_at', startUtc).lt('created_at', endUtc)
+  let { data, error } = await buildQuery(sort === 'popular' ? 'hot' : 'created_at')
+  if (error && sort === 'popular') {
+    ;({ data, error } = await buildQuery('likes'))
   }
-
-  // ページング
-  query = query.range(offset, offset + limit - 1)
-
-  const { data, error } = await query
 
   if (error) {
     console.error('投稿の取得に失敗しました:', error)

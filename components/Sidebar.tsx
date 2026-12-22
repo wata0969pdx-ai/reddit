@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Post, CATEGORIES } from '@/types'
+import { BOARDS, BOARD_GROUPS } from '@/lib/boards'
 
 type Props = {
   popularPosts: Post[]
@@ -40,7 +41,10 @@ export default function Sidebar({ popularPosts }: Props) {
                   <span className="text-lg font-bold text-gray-300 flex-shrink-0">{index + 1}</span>
                   <div className="min-w-0">
                     <p className="text-sm text-gray-800 leading-snug line-clamp-2">{post.title}</p>
-                    <p className="text-xs text-gray-400 mt-1">❤️ {post.likes}</p>
+                    <p className="text-xs mt-1 tabular-nums">
+                      <span className="font-semibold text-green-700">+{post.likes ?? 0}</span>
+                      <span className="text-gray-400 ml-2">-{post.dislikes ?? 0}</span>
+                    </p>
                   </div>
                 </Link>
               </li>
@@ -48,6 +52,38 @@ export default function Sidebar({ popularPosts }: Props) {
           </ul>
         </div>
       )}
+
+      {/* クラブ別の板 */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-4 py-3 border-b border-gray-100 font-bold text-gray-700 text-sm flex items-center justify-between">
+          <span>🏟️ クラブ別の板</span>
+          <Link href="/boards" className="text-xs font-semibold text-green-700 hover:underline">
+            すべて
+          </Link>
+        </div>
+        <div className="p-2 space-y-2">
+          {BOARD_GROUPS.map((g) => (
+            <div key={g.key}>
+              <p className="px-3 pt-1 text-xs font-semibold text-gray-400">{g.label}</p>
+              <ul>
+                {BOARDS.filter((b) => b.group === g.key)
+                  .slice(0, 6)
+                  .map((b) => (
+                    <li key={b.slug}>
+                      <Link
+                        href={`/?board=${b.slug}`}
+                        className="flex items-center gap-2 px-3 py-1.5 rounded text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+                      >
+                        <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: b.color }} aria-hidden />
+                        <span className="truncate">{b.name}</span>
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* カテゴリー */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">

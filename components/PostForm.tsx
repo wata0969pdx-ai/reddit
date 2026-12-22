@@ -7,14 +7,21 @@ import { createSupabaseClient } from '@/lib/supabase'
 import { compressImage } from '@/lib/image'
 import { createPost } from '@/app/actions'
 import { CATEGORIES } from '@/types'
+import { BOARDS, BOARD_GROUPS, getBoard } from '@/lib/boards'
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
 
-export default function PostForm() {
+type Props = {
+  // 板のページから来たときに最初から選んでおく板
+  defaultBoard?: string
+}
+
+export default function PostForm({ defaultBoard }: Props = {}) {
   const router = useRouter()
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [category, setCategory] = useState('japan')
+  const [board, setBoard] = useState(getBoard(defaultBoard)?.slug ?? '')
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -89,6 +96,7 @@ export default function PostForm() {
         body: body.trim(),
         category,
         imageUrl,
+        board: board || null,
       })
 
       if (result.error || !result.id) {
@@ -116,6 +124,30 @@ export default function PostForm() {
           {error}
         </div>
       )}
+
+      {/* 板（任意） */}
+      <div>
+        <label className="block text-sm font-semibold text-gray-700 mb-1">
+          板（任意）
+        </label>
+        <select
+          value={board}
+          onChange={(e) => setBoard(e.target.value)}
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+        >
+          <option value="">選択しない（総合）</option>
+          {BOARD_GROUPS.map((g) => (
+            <optgroup key={g.key} label={g.label}>
+              {BOARDS.filter((b) => b.group === g.key).map((b) => (
+                <option key={b.slug} value={b.slug}>
+                  {b.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <p className="text-xs text-gray-400 mt-1">クラブの話題なら、その板を選ぶと仲間に届きやすくなります</p>
+      </div>
 
       {/* カテゴリー */}
       <div>
